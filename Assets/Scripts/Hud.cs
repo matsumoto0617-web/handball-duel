@@ -181,10 +181,10 @@ namespace Handball
             "<color=#ffd84a>目的</color>\n" +
             "1ラウンド5本勝負。シューターならゴール数、キーパーなら止めた数を競う。\n\n" +
             "<color=#ffd84a>シューターの操作</color>\n" +
-            "① 画面をドラッグして黄色の照準を動かし、狙う場所を決める\n" +
-            "② 指を離すと投げる動作に入る\n" +
-            "③ 小さくなる黄色の輪が白い輪に重なった瞬間（緑になる）にタップ\n" +
-            "　ぴったりなら狙いどおり速い球、ずれるほど狙いがぶれて球も遅くなる\n\n" +
+            "1. 画面をドラッグして黄色の照準を動かし、狙う場所を決める\n" +
+            "2. 指を離すと投げる動作に入る\n" +
+            "3. 小さくなる黄色の輪が白い輪に重なった瞬間（緑になる）にタップ\n" +
+            "   ぴったりなら狙いどおり速い球、ずれるほど狙いがぶれて球も遅くなる\n\n" +
             "<color=#ffd84a>シュートの種類（右下で選ぶ）</color>\n" +
             "ストレート：一番速い。基本はこれ\n" +
             "ループ：山なりでGKの頭の上を越す。GKが前に出ているときに有効\n" +
@@ -197,26 +197,27 @@ namespace Handball
             "<color=#ffd84a>キーパーの操作</color>\n" +
             "止めたい場所をタップすると、そこへ飛ぶ（1本につき1回）。シューターの体の向きがヒントだが、3割はフェイク。リリースの0.3秒以上前に動くと、逆を突かれやすい。枠外・ポスト・バーも失点なしで成功。\n\n" +
             "<color=#ffd84a>ハンドボールの基本</color>\n" +
-            "ゴール前の6mエリア（オレンジ）にはGK以外入れない（踏み切りが外なら空中で入るのはOK）。7mスローは、反則で決定的な得点機会をつぶされたときに与えられる。";
+            "ゴール前の6mエリア（オレンジ）にはGK以外入れない（外で踏み切れば空中で入るのはOK）。7mスローは、反則で決定的な得点機会をつぶされたときに与えられる。";
 
         void BuildRules()
         {
-            var r = Box(root, "Rules", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.75f));
+            var r = Box(root, "Rules", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.92f));
             rulesPanel = r.gameObject;
-            var card = Box(r, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 840), Panel);
+            var card = Box(r, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1540, 880), Mats.Hex("#0d1a2c"));
             var title = Label(card, "Title", "遊び方", 50, TextAnchor.MiddleCenter, Color.white);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1);
             title.rectTransform.anchoredPosition = new Vector2(0, -50); title.rectTransform.sizeDelta = new Vector2(800, 70);
             for (int i = 0; i < 2; i++)
             {
-                var t = Label(card, "Col" + i, i == 0 ? RulesLeft : RulesRight, 25, TextAnchor.UpperLeft, Color.white);
+                var t = Label(card, "Col" + i, i == 0 ? RulesLeft : RulesRight, 23, TextAnchor.UpperLeft, Color.white);
                 t.supportRichText = true;
-                t.lineSpacing = 1.1f;
+                t.lineSpacing = 1.0f;
                 t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(i == 0 ? 0.25f : 0.75f, 1);
-                t.rectTransform.anchoredPosition = new Vector2(0, -440);
-                t.rectTransform.sizeDelta = new Vector2(690, 660);
+                t.rectTransform.anchoredPosition = new Vector2(0, -105);
+                t.rectTransform.pivot = new Vector2(0.5f, 1f);
+                t.rectTransform.sizeDelta = new Vector2(710, 640);
             }
-            var ok = Btn(card, "わかった", new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(320, 80), 34, () => ShowRules(false));
+            var ok = Btn(card, "わかった", new Vector2(0.5f, 0), new Vector2(0, 55), new Vector2(320, 76), 32, () => ShowRules(false));
             ok.GetComponent<Image>().color = Mats.Hex("#e23b3b");
             ok.GetComponentInChildren<Text>().color = Color.white;
             rulesPanel.SetActive(PlayerPrefs.GetInt("seenRules", 0) == 0);
