@@ -144,7 +144,7 @@ namespace Handball
         void Refresh()
         {
             if (sim == null) return;
-            board.text = $"マイチーム　<color=#{Ui.Hex(Ui.Gold)}>{sim.user.score} - {sim.cpu.score}</color>　{sim.cpu.name}";
+            board.text = $"<color=#5aa9ff>■</color> マイチーム　<color=#{Ui.Hex(Ui.Gold)}>{sim.user.score} - {sim.cpu.score}</color>　{sim.cpu.name} <color=#ff6b6b>■</color>";
             clockText.text = sim.ClockText;
             menText.text = $"人数 {sim.Players(sim.user)} vs {sim.Players(sim.cpu)}";
             Ui.SetLabel(toBtn, $"タイムアウト（残り{sim.user.timeouts}）");
@@ -167,7 +167,8 @@ namespace Handball
             tick = 0;
             var ev = sim.Next();
             if (ev == null) { Finish(); return; }
-            AddLine(ev.important ? $"<color=#{Ui.Hex(Ui.Gold)}>{ev.text}</color>" : ev.text);
+            string mark = ev.side == 1 ? "<color=#5aa9ff>■</color> " : ev.side == 2 ? "<color=#ff6b6b>■</color> " : "";
+            AddLine(mark + (ev.important ? $"<color=#{Ui.Hex(Ui.Gold)}>{ev.text}</color>" : ev.text));
             if (ev.goal) dm.Sfx.Net();
             Refresh();
             if (ev.battle != null) { ShowIntro(ev.battle); return; }

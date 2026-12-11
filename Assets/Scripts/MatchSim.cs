@@ -37,6 +37,7 @@ namespace Handball
         public string text;
         public bool goal;
         public bool important;
+        public int side;            // 1=マイチーム 2=相手 0=どちらでもない
         public BattleRequest battle;
     }
 
@@ -102,7 +103,7 @@ namespace Handball
                 d.suspendedUntil = Abs + 120f;
                 var off = d.Field.ElementAt(Random.Range(0, 6));
                 SwitchBall();
-                return new MatchEvent { text = $"{ClockText}　{d.name} {off.name} に2分間退場", important = true };
+                return new MatchEvent { text = $"{ClockText}　{d.name} {off.name} に2分間退場", important = true, side = d.isUser ? 1 : 2 };
             }
 
             // 7mスロー
@@ -123,7 +124,7 @@ namespace Handball
                 SwitchBall();
                 // 奪ったあとの速攻を少しだけ早く
                 clock += 3f;
-                return new MatchEvent { text = $"{ClockText}　{a.name} {loser.name} のパスをカット" };
+                return new MatchEvent { text = $"{ClockText}　{d.name} がパスカット（{loser.name}）", side = d.isUser ? 1 : 2 };
             }
 
             // シュートを打つ選手と場所
@@ -175,7 +176,7 @@ namespace Handball
             else if (Random.value < 0.7f) t = $"{ClockText}　{shooter.name} の{kind} → {d.GK.name} がセーブ";
             else t = $"{ClockText}　{shooter.name} の{kind} → 枠外";
             SwitchBall();
-            return new MatchEvent { text = t, goal = goal };
+            return new MatchEvent { text = t, goal = goal, side = a.isUser ? 1 : 2 };
         }
 
         BattleRequest BattleFor(int scene, TeamState a, Card shooter, TeamState d, string reason)

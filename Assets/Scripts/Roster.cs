@@ -252,9 +252,10 @@ namespace Handball
         public static (string name, Card[] team) MakeOpponent(int targetOverall)
         {
             var team = new Card[7];
+            var mine = new HashSet<int>(Save.lineup);
             for (int p = 0; p < 7; p++)
             {
-                var cands = All.Where(c => (int)c.pos == p).OrderBy(c => Mathf.Abs(c.Overall - targetOverall) + UnityEngine.Random.Range(0, 6)).ToList();
+                var cands = All.Where(c => (int)c.pos == p && !mine.Contains(c.id)).OrderBy(c => Mathf.Abs(c.Overall - targetOverall) + UnityEngine.Random.Range(0, 6)).ToList();
                 team[p] = cands[0];
             }
             return (Rivals[UnityEngine.Random.Range(0, Rivals.Length)], team);
