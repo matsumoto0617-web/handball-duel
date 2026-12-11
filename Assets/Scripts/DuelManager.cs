@@ -78,7 +78,7 @@ namespace Handball
             Application.targetFrameRate = 60;
 
             // シーンに元からあるカメラ・音の受け手は使わない（二重になるため）
-            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.gameObject.SetActive(false);
+            foreach (var c in FindObjectsByType<Camera>()) c.gameObject.SetActive(false);
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 52f;

@@ -49,8 +49,8 @@ namespace HandballBuild
 
         void OnPreprocessTexture()
         {
-            // FBX に埋め込まれたテクスチャ（.fbm フォルダ）はスマホ向けに小さくする
-            if (!assetPath.Contains(".fbm/")) return;
+            // FBX から取り出したテクスチャはスマホ向けに小さくする
+            if (!assetPath.Contains(".fbm/") && !assetPath.Contains("/Characters/Textures/")) return;
             var ti = (TextureImporter)assetImporter;
             ti.maxTextureSize = 1024;
         }
@@ -60,10 +60,30 @@ namespace HandballBuild
     {
         const string AnimDir = "Assets/Mixamo/Anims";
         const string CtrlPath = "Assets/Resources/Anim/Player.controller";
+        const string CharPath = "Assets/Resources/Characters/Shannon.fbx";
+        const string TexDir = "Assets/Resources/Characters/Textures";
+
+        /// <summary>キャラの FBX に埋め込まれたテクスチャを取り出して、マテリアルに付け直す。</summary>
+        [MenuItem("Handball/キャラのテクスチャを取り出す")]
+        public static void ExtractCharacterTextures()
+        {
+            var mi = AssetImporter.GetAtPath(CharPath) as ModelImporter;
+            if (mi == null) return;
+            if (!Directory.Exists(TexDir) || Directory.GetFiles(TexDir, "*.png").Length + Directory.GetFiles(TexDir, "*.jpg").Length == 0)
+            {
+                Directory.CreateDirectory(TexDir);
+                bool ok = mi.ExtractTextures(TexDir);
+                Debug.Log("テクスチャ取り出し: " + ok);
+                AssetDatabase.Refresh();
+            }
+            mi.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName, ModelImporterMaterialSearch.Local);
+            mi.SaveAndReimport();
+        }
 
         [MenuItem("Handball/Mixamo アニメーターを作り直す")]
         public static void Run()
         {
+            ExtractCharacterTextures();
             if (!Directory.Exists(AnimDir)) { Debug.LogWarning("Mixamo の動きがありません: " + AnimDir); return; }
             AssetDatabase.Refresh();
             var files = Directory.GetFiles(AnimDir, "*.fbx").Select(p => p.Replace('\\', '/')).ToList();
