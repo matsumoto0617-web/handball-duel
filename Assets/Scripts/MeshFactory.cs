@@ -175,7 +175,8 @@ namespace Handball
         {
             if (cache.TryGetValue(c, out var m)) return m;
             m = new Material(Base) { color = c };
-            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth * 0.4f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             cache[c] = m;
             return m;
         }

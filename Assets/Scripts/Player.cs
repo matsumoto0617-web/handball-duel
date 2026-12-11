@@ -42,7 +42,14 @@ namespace Handball
                 p.anim.applyRootMotion = false;
                 p.anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
+                {
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    foreach (var m in r.materials)
+                    {
+                        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.12f);
+                        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+                    }
+                }
                 if (p.anim.isHuman)
                 {
                     p.rightHand = p.anim.GetBoneTransform(HumanBodyBones.RightHand);
