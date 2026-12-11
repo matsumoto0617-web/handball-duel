@@ -22,7 +22,7 @@ namespace Handball
         Text topLeft, topScore, message, hint, countdown;
         RectTransform reticle, timingRing, timingTarget, tapMarker;
         Image timingRingImg;
-        GameObject menu, endPanel, typeBar, menuButton;
+        GameObject menu, endPanel, typeBar, menuButton, rulesPanel;
         Text endTitle, endBody, bestText;
         Button[] typeButtons;
         float messageLife;
@@ -116,6 +116,7 @@ namespace Handball
 
             BuildMenu();
             BuildEnd();
+            BuildRules();
         }
 
         void BuildMenu()
@@ -142,6 +143,7 @@ namespace Handball
                 Btn(card, "シューターで打つ", new Vector2(0.5f, 1), new Vector2(-205, -420), new Vector2(380, 84), 34, () => { selRole = 0; RefreshMenu(); }),
                 Btn(card, "キーパーで止める", new Vector2(0.5f, 1), new Vector2(205, -420), new Vector2(380, 84), 34, () => { selRole = 1; RefreshMenu(); }),
             };
+            Btn(card, "遊び方", new Vector2(1, 1), new Vector2(-95, -50), new Vector2(150, 60), 28, () => ShowRules(true));
             var go = Btn(card, "試合開始", new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(420, 100), 44, () => OnStart?.Invoke(selScene, selRole));
             go.GetComponent<Image>().color = Mats.Hex("#e23b3b");
             go.GetComponentInChildren<Text>().color = Color.white;
@@ -173,6 +175,57 @@ namespace Handball
         {
             b.GetComponent<Image>().color = on ? Gold : new Color(1, 1, 1, 0.12f);
             b.GetComponentInChildren<Text>().color = on ? Ink : Color.white;
+        }
+
+        const string RulesLeft =
+            "<color=#ffd84a>目的</color>\n" +
+            "1ラウンド5本勝負。シューターならゴール数、キーパーなら止めた数を競う。\n\n" +
+            "<color=#ffd84a>シューターの操作</color>\n" +
+            "① 画面をドラッグして黄色の照準を動かし、狙う場所を決める\n" +
+            "② 指を離すと投げる動作に入る\n" +
+            "③ 小さくなる黄色の輪が白い輪に重なった瞬間（緑になる）にタップ\n" +
+            "　ぴったりなら狙いどおり速い球、ずれるほど狙いがぶれて球も遅くなる\n\n" +
+            "<color=#ffd84a>シュートの種類（右下で選ぶ）</color>\n" +
+            "ストレート：一番速い。基本はこれ\n" +
+            "ループ：山なりでGKの頭の上を越す。GKが前に出ているときに有効\n" +
+            "バウンド：床で弾ませる。高めを警戒するGKに有効";
+        const string RulesRight =
+            "<color=#ffd84a>7mスロー</color>\n" +
+            "笛が鳴ってから3秒以内に投げ始める（実際のルールと同じ）。GKの立ち位置は毎回変わる。\n\n" +
+            "<color=#ffd84a>9mジャンプシュート</color>\n" +
+            "助走して跳び、空中で打つ。相手DFがブロックに跳ぶので、ブロックのない側を狙う。GKはブロックと反対側を守りがち。\n\n" +
+            "<color=#ffd84a>キーパーの操作</color>\n" +
+            "止めたい場所をタップすると、そこへ飛ぶ（1本につき1回）。シューターの体の向きがヒントだが、3割はフェイク。リリースの0.3秒以上前に動くと、逆を突かれやすい。枠外・ポスト・バーも失点なしで成功。\n\n" +
+            "<color=#ffd84a>ハンドボールの基本</color>\n" +
+            "ゴール前の6mエリア（オレンジ）にはGK以外入れない（踏み切りが外なら空中で入るのはOK）。7mスローは、反則で決定的な得点機会をつぶされたときに与えられる。";
+
+        void BuildRules()
+        {
+            var r = Box(root, "Rules", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.75f));
+            rulesPanel = r.gameObject;
+            var card = Box(r, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 840), Panel);
+            var title = Label(card, "Title", "遊び方", 50, TextAnchor.MiddleCenter, Color.white);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1);
+            title.rectTransform.anchoredPosition = new Vector2(0, -50); title.rectTransform.sizeDelta = new Vector2(800, 70);
+            for (int i = 0; i < 2; i++)
+            {
+                var t = Label(card, "Col" + i, i == 0 ? RulesLeft : RulesRight, 25, TextAnchor.UpperLeft, Color.white);
+                t.supportRichText = true;
+                t.lineSpacing = 1.1f;
+                t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(i == 0 ? 0.25f : 0.75f, 1);
+                t.rectTransform.anchoredPosition = new Vector2(0, -440);
+                t.rectTransform.sizeDelta = new Vector2(690, 660);
+            }
+            var ok = Btn(card, "わかった", new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(320, 80), 34, () => ShowRules(false));
+            ok.GetComponent<Image>().color = Mats.Hex("#e23b3b");
+            ok.GetComponentInChildren<Text>().color = Color.white;
+            rulesPanel.SetActive(PlayerPrefs.GetInt("seenRules", 0) == 0);
+        }
+
+        public void ShowRules(bool on)
+        {
+            rulesPanel.SetActive(on);
+            if (!on) { PlayerPrefs.SetInt("seenRules", 1); PlayerPrefs.Save(); }
         }
 
         void BuildEnd()
@@ -258,7 +311,7 @@ namespace Handball
             var hits = new System.Collections.Generic.List<RaycastResult>();
             EventSystem.current.RaycastAll(data, hits);
             foreach (var h in hits)
-                if (h.gameObject.GetComponentInParent<Button>() != null || h.gameObject.name == "Card" || h.gameObject.name == "Menu" || h.gameObject.name == "End")
+                if (h.gameObject.GetComponentInParent<Button>() != null || h.gameObject.name == "Card" || h.gameObject.name == "Menu" || h.gameObject.name == "End" || h.gameObject.name == "Rules")
                     return true;
             return false;
         }
