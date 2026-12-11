@@ -26,6 +26,7 @@ namespace Handball
         Text endTitle, endBody, bestText;
         Button[] typeButtons;
         float messageLife;
+        readonly System.Collections.Generic.List<RectTransform> fitCards = new System.Collections.Generic.List<RectTransform>();
 
         public Action<int, int> OnStart;      // (場面 0=7m 1=9m, 役 0=シューター 1=キーパー)
         public Action<ShotType> OnShotType;
@@ -124,6 +125,7 @@ namespace Handball
             var m = Box(root, "Menu", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.55f));
             menu = m.gameObject;
             var card = Box(m, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 700), Panel);
+            fitCards.Add(card);
             var title = Label(card, "Title", "ハンドボール対決", 76, TextAnchor.MiddleCenter, Color.white);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1);
             title.rectTransform.anchoredPosition = new Vector2(0, -80); title.rectTransform.sizeDelta = new Vector2(940, 100);
@@ -204,6 +206,7 @@ namespace Handball
             var r = Box(root, "Rules", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.92f));
             rulesPanel = r.gameObject;
             var card = Box(r, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1540, 880), Mats.Hex("#0d1a2c"));
+            fitCards.Add(card);
             var title = Label(card, "Title", "遊び方", 50, TextAnchor.MiddleCenter, Color.white);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1);
             title.rectTransform.anchoredPosition = new Vector2(0, -50); title.rectTransform.sizeDelta = new Vector2(800, 70);
@@ -234,6 +237,7 @@ namespace Handball
             var e = Box(root, "End", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.1f, 0.6f));
             endPanel = e.gameObject;
             var card = Box(e, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 560), Panel);
+            fitCards.Add(card);
             endTitle = Label(card, "Title", "", 72, TextAnchor.MiddleCenter, Gold);
             endTitle.rectTransform.anchorMin = endTitle.rectTransform.anchorMax = new Vector2(0.5f, 1);
             endTitle.rectTransform.anchoredPosition = new Vector2(0, -100); endTitle.rectTransform.sizeDelta = new Vector2(800, 100);
@@ -317,8 +321,22 @@ namespace Handball
             return false;
         }
 
+        /// <summary>小さい画面（ブラウザのバーがあるスマホなど）でも、カードが画面に収まるよう縮める。</summary>
+        void FitCards()
+        {
+            Vector2 area = root.rect.size;
+            foreach (var c in fitCards)
+            {
+                if (c == null || !c.gameObject.activeInHierarchy) continue;
+                Vector2 sz = c.sizeDelta;
+                float k = Mathf.Min(1f, (area.x - 40f) / sz.x, (area.y - 40f) / sz.y);
+                c.localScale = Vector3.one * Mathf.Max(0.3f, k);
+            }
+        }
+
         void Update()
         {
+            FitCards();
             if (messageLife > 0)
             {
                 messageLife -= Time.deltaTime;
