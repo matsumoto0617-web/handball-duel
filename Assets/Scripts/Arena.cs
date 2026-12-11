@@ -200,7 +200,7 @@ namespace Handball
             sun.type = LightType.Directional;
             sun.intensity = 0.95f;
             sun.color = new Color(1f, 0.97f, 0.92f);
-            sun.shadows = LightShadows.Soft;
+            sun.shadows = LightShadows.Hard;
             sun.shadowStrength = 0.55f;
             sun.transform.rotation = Quaternion.Euler(62f, -24f, 0f);
             // 空の映り込みで白っぽくならないよう、反射を弱める
@@ -209,7 +209,9 @@ namespace Handball
             RenderSettings.reflectionIntensity = 0.12f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.48f);
-            QualitySettings.shadowDistance = 28f;
+            QualitySettings.shadowDistance = 22f;
+            QualitySettings.shadowResolution = ShadowResolution.Medium;
+            QualitySettings.shadowCascades = 1;
         }
     }
 }

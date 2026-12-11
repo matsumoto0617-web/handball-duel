@@ -30,7 +30,7 @@ namespace Handball
 
         public Action<int, int> OnStart;      // (場面 0=7m 1=9m, 役 0=シューター 1=キーパー)
         public Action<ShotType> OnShotType;
-        public Action OnRetry, OnMenu;
+        public Action OnRetry, OnMenu, OnBack;
 
         int selScene, selRole;
         Button[] sceneButtons, roleButtons;
@@ -146,6 +146,7 @@ namespace Handball
                 Btn(card, "キーパーで止める", new Vector2(0.5f, 1), new Vector2(205, -420), new Vector2(380, 84), 34, () => { selRole = 1; RefreshMenu(); }),
             };
             Btn(card, "遊び方", new Vector2(1, 1), new Vector2(-95, -50), new Vector2(150, 60), 28, () => ShowRules(true));
+            Btn(card, "戻る", new Vector2(0, 1), new Vector2(95, -50), new Vector2(150, 60), 28, () => OnBack?.Invoke());
             var go = Btn(card, "試合開始", new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(420, 100), 44, () => OnStart?.Invoke(selScene, selRole));
             go.GetComponent<Image>().color = Mats.Hex("#e23b3b");
             go.GetComponentInChildren<Text>().color = Color.white;
@@ -193,11 +194,11 @@ namespace Handball
             "バウンド：床で弾ませる。高めを警戒するGKに有効";
         const string RulesRight =
             "<color=#ffd84a>7mスロー</color>\n" +
-            "笛が鳴ってから3秒以内に投げ始める（実際のルールと同じ）。GKの立ち位置は毎回変わる。\n\n" +
+            "笛が鳴ってから6秒以内に投げ始める（実際のルールは3秒）。GKの立ち位置は毎回変わる。\n\n" +
             "<color=#ffd84a>9mジャンプシュート</color>\n" +
             "助走して跳び、空中で打つ。相手DFがブロックに跳ぶので、ブロックのない側を狙う。GKはブロックと反対側を守りがち。\n\n" +
             "<color=#ffd84a>キーパーの操作</color>\n" +
-            "止めたい場所をタップすると、そこへ飛ぶ（1本につき1回）。シューターの体の向きがヒントだが、3割はフェイク。リリースの0.3秒以上前に動くと、逆を突かれやすい。枠外・ポスト・バーも失点なしで成功。\n\n" +
+            "投げる直前からスローになる。ボールが来る場所をタップすると、そこへ飛ぶ（1本につき1回）。シューターの体の向きがヒントだが、3割はフェイク。早く動きすぎると逆を突かれることがある。枠外・ポスト・バーも失点なしで成功。\n\n" +
             "<color=#ffd84a>ハンドボールの基本</color>\n" +
             "ゴール前の6mエリア（オレンジ）にはGK以外入れない（外で踏み切れば空中で入るのはOK）。7mスローは、反則で決定的な得点機会をつぶされたときに与えられる。";
 
@@ -258,6 +259,20 @@ namespace Handball
             menu.SetActive(on);
             menuButton.SetActive(!on);
             if (on) { RefreshMenu(); endPanel.SetActive(false); SetTop("", ""); SetHint(""); SetCountdown(""); }
+        }
+
+        /// <summary>試合中の表示も含めて、すべて隠す（ホームやバトル準備のとき）。</summary>
+        public void HideAll()
+        {
+            menu.SetActive(false);
+            endPanel.SetActive(false);
+            menuButton.SetActive(false);
+            typeBar.SetActive(false);
+            SetTop("", "");
+            SetHint("");
+            SetCountdown("");
+            message.text = "";
+            messageLife = 0;
         }
 
         public void ShowEnd(string title, string body)

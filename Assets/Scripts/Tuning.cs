@@ -55,14 +55,17 @@ namespace Handball
         public float aiShooterError = 0.16f;
         public float aiShooterLoopChance = 0.08f;
         public float aiShooterBounceChance = 0.12f;
-        public float earlyDiveLimit = 0.3f;
-        public float aiAdaptChance = 0.65f;
+        public float earlyDiveLimit = 0.35f;
+        public float aiAdaptChance = 0.45f;
         public float aiHonestCue = 0.7f;
+        public float keeperSlowMo = 0.42f;          // キーパー操作時、リリース前後をこの速さに落とす
+        public float keeperUserSpeedFactor = 1.35f; // 人が操作するGKの動きの速さ（倍率）
+        public float keeperUserRadiusBonus = 0.08f; // 人が操作するGKの届く範囲の上乗せ（m）
 
         public float throwClipRelease = 0.42f;  // 投げアニメで手からボールが離れる位置（0〜1）
         public float throwClipLength = 1.6f;    // 投げアニメの長さ（秒・1倍速）
 
-        public float sevenTimeLimit = 3f;
+        public float sevenTimeLimit = 6f;
         public int attemptsPerRound = 5;
 
         static Tuning _current;

@@ -33,15 +33,18 @@
   "aiShooterError": 0.16,
   "aiShooterLoopChance": 0.08,
   "aiShooterBounceChance": 0.12,
-  "earlyDiveLimit": 0.3,
-  "aiAdaptChance": 0.65,
+  "earlyDiveLimit": 0.35,
+  "aiAdaptChance": 0.45,
   "aiHonestCue": 0.7,
-  "sevenTimeLimit": 3.0,
+  "sevenTimeLimit": 6.0,
   "attemptsPerRound": 5,
   "throwClipRelease": 0.42,
   "throwClipLength": 1.6,
   "jumpReleaseHeight": 2.65,
   "sevenReleaseHeight": 2.0,
   "blockZ": 6.1,
-  "gkShadeAgainstBlock": 0.25
+  "gkShadeAgainstBlock": 0.25,
+  "keeperSlowMo": 0.42,
+  "keeperUserSpeedFactor": 1.35,
+  "keeperUserRadiusBonus": 0.08
 }

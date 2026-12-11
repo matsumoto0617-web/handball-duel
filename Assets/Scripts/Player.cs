@@ -115,7 +115,7 @@ namespace Handball
             return rightHand.position + dir * 0.09f;
         }
 
-        public void Play(string state, float fade = 0.12f, float speed = 1f)
+        public void Play(string state, float fade = 0.2f, float speed = 1f)
         {
             if (anim == null || anim.runtimeAnimatorController == null) return;
             int h = Animator.StringToHash(state);

@@ -72,10 +72,21 @@ namespace Handball
         // カメラ
         Vector3 camPos, camLook;
 
+        // 監督モードのバトル
+        bool battleMode;
+        BattleRequest battle;
+        System.Action<bool> battleDone;
+        float powerMul = 1, errMul = 1, reactMul = 1, gkSpeedMul = 1, guessMul = 1, blockMul = 1, userRadius;
+
+        public Hud Hud => hud;
+        public Sfx Sfx => sfx;
+        MetaUI meta;
+
         void Awake()
         {
             t = Tuning.Current;
             Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
 
             // シーンに元からあるカメラ・音の受け手は使わない（二重になるため）
             foreach (var c in FindObjectsByType<Camera>()) c.gameObject.SetActive(false);
@@ -106,17 +117,38 @@ namespace Handball
             hud.OnStart = StartRound;
             hud.OnShotType = st => shotType = st;
             hud.OnRetry = () => StartRound(scene, role);
-            hud.OnMenu = EnterMenu;
+            hud.OnMenu = () => { if (!battleMode) EnterMenu(); };
+            hud.OnBack = () => EnterMenu();
+            meta = gameObject.AddComponent<MetaUI>();
+            meta.Build(this);
             EnterMenu();
         }
 
         // ================= 進行 =================
 
-        void EnterMenu()
+        /// <summary>ホーム画面（カメラは会場をゆっくり回る）。</summary>
+        public void EnterMenu()
         {
+            EnterIdle();
+            meta.ShowHome();
+        }
+
+        /// <summary>1対1練習の選択画面。</summary>
+        public void ShowPracticeMenu()
+        {
+            EnterIdle();
+            hud.ShowMenu(true);
+        }
+
+        /// <summary>何も操作していない状態（背景として会場を映す）。</summary>
+        public void EnterIdle()
+        {
+            SetSlow(false);
+            battleMode = false;
+            ResetMods();
             state = State.Menu;
             stateT = 0;
-            hud.ShowMenu(true);
+            hud.HideAll();
             hud.ShowTypeBar(false);
             hud.ShowReticle(false, Vector2.zero);
             hud.ShowRing(false, Vector2.zero, 1, false);
@@ -131,12 +163,43 @@ namespace Handball
 
         void StartRound(int sc, int ro)
         {
+            battleMode = false;
+            ResetMods();
             scene = sc;
             role = ro;
             attempt = 0;
             success = 0;
             hud.ShowMenu(false);
             hud.HideEnd();
+            BuildPlayers();
+            SetupAttempt();
+        }
+
+        void ResetMods()
+        {
+            powerMul = errMul = reactMul = gkSpeedMul = guessMul = blockMul = 1f;
+            userRadius = 0f;
+        }
+
+        /// <summary>監督モードから呼ぶ。1本だけ勝負して、ゴールなら true を返す。</summary>
+        public void StartBattle(BattleRequest req, System.Action<bool> done)
+        {
+            battle = req;
+            battleDone = done;
+            battleMode = true;
+            scene = req.scene;
+            role = req.userAttacks ? 0 : 1;
+            attempt = 0;
+            success = 0;
+            var s = req.shooter; var k = req.keeper; var b = req.blocker;
+            powerMul = 0.85f + s.power / 100f * 0.3f;
+            errMul = 1.45f - s.control / 100f * 0.85f;
+            reactMul = 1.3f - k.reaction / 100f * 0.6f;
+            gkSpeedMul = 0.8f + k.saving / 100f * 0.4f;
+            guessMul = 0.6f + k.reading / 100f * 0.8f;
+            blockMul = b != null ? 0.8f + b.defense / 100f * 0.4f : 1f;
+            userRadius = (k.saving - 60) / 100f * 0.1f;
+            hud.HideAll();
             BuildPlayers();
             SetupAttempt();
         }
@@ -208,7 +271,7 @@ namespace Handball
                     active = true,
                     z = t.blockZ,
                     x = rel.x + (blockSide * 0.75f - rel.x) * (rel.z - t.blockZ) / rel.z,
-                    halfWidth = t.blockHalfWidth,
+                    halfWidth = t.blockHalfWidth * blockMul,
                     top = t.blockTop,
                     bottom = t.blockBottom,
                 };
@@ -234,6 +297,7 @@ namespace Handball
             keeper.Place(new Vector3(gx, 0, gz), 0);
             keeper.Play(Player.GKIdle);
             km.Reset(gx, gz);
+            if (role == 1) km.radiusBonus = t.keeperUserRadiusBonus + userRadius;
             ballHolder = shooter;
 
             if (role == 0)
@@ -279,6 +343,12 @@ namespace Handball
 
         void UpdateTop()
         {
+            if (battleMode)
+            {
+                string sn = scene == 0 ? "7mスロー" : "9mジャンプシュート";
+                hud.SetTop($"勝負どころ：{sn}", $"{battle.shooter.name}（{Roster.PosShort[(int)battle.shooter.pos]}）vs {battle.keeper.name}（GK）");
+                return;
+            }
             string sceneName = scene == 0 ? "7mスロー" : "9mジャンプシュート";
             string roleName = role == 0 ? "シューター" : "キーパー";
             string unit = role == 0 ? "ゴール" : "ストップ";
@@ -326,14 +396,14 @@ namespace Handball
                 hud.ShowTypeBar(true);
                 hud.SelectType(shotType);
                 hud.SetHint(scene == 0
-                    ? "ドラッグで狙いを決めて、指を離すと投げる（笛から3秒以内）"
+                    ? $"ドラッグで狙いを決めて、指を離すと投げる（笛から{t.sevenTimeLimit:0}秒以内）"
                     : "ブロックの位置を見て狙いを決め、指を離すと助走に入る");
             }
             else
             {
                 state = State.AIWait;
                 stateT = 0;
-                hud.SetHint("シューターの動きを読んで、止めたい場所をタップ");
+                hud.SetHint("シューターの向きを読み、スローになったらボールが来る場所をタップ");
             }
         }
 
@@ -349,7 +419,7 @@ namespace Handball
                     hud.ShowTypeBar(false);
                     hud.ShowReticle(false, Vector2.zero);
                     outcome = Outcome.None;
-                    hud.Message("3秒オーバー（相手ボール）", Hud.Bad);
+                    hud.Message("時間切れ（相手ボール）", Hud.Bad);
                     sfx.Whistle();
                     sfx.Groan();
                     state = State.After;
@@ -422,7 +492,7 @@ namespace Handball
             if (role == 0)
             {
                 hud.SetHint("輪が重なった瞬間にタップ！");
-                gkGuessed = Random.value < t.gkGuessChance;
+                gkGuessed = Random.value < t.gkGuessChance * guessMul;
                 guessTarget = new Vector2(aim.x + ShotModel.Gauss() * t.gkGuessNoise, aim.y + ShotModel.Gauss() * t.gkGuessNoise);
             }
             else
@@ -461,7 +531,7 @@ namespace Handball
                 // 読みで先に動くGK
                 if (gkGuessed && !km.moving && stateT >= perfectT - t.gkGuessLead)
                 {
-                    km.MoveTo(guessTarget, t.gkSpeed);
+                    km.MoveTo(guessTarget, t.gkSpeed * gkSpeedMul);
                     km.committed = true;
                     KeeperAnim(new Vector3(guessTarget.x, guessTarget.y, km.z));
                 }
@@ -478,6 +548,7 @@ namespace Handball
             else
             {
                 km.Step(dt);
+                if (stateT >= perfectT - 0.3f) SetSlow(true);
                 if (stateT >= perfectT) Release(perfectT);
             }
         }
@@ -491,18 +562,18 @@ namespace Handball
             if (role == 0)
             {
                 timingMiss = Mathf.Clamp01((Mathf.Abs(time - perfectT) - t.perfectWindow) / t.timingWindow);
-                real = ShotModel.ApplyError(aim, rel, timingMiss, t);
+                real = aim + (ShotModel.ApplyError(aim, rel, timingMiss, t) - aim) * errMul;
                 type = shotType;
                 hud.SetHint(timingMiss <= 0.01f ? "ナイスタイミング！" : timingMiss < 0.4f ? "少しずれた" : "タイミングが大きくずれた");
             }
             else
             {
                 timingMiss = 0f;
-                real = aiTarget + new Vector3(ShotModel.Gauss() * t.aiShooterError, ShotModel.Gauss() * t.aiShooterError * 0.8f, 0);
+                real = aiTarget + new Vector3(ShotModel.Gauss() * t.aiShooterError * errMul, ShotModel.Gauss() * t.aiShooterError * 0.8f * errMul, 0);
                 type = aiType;
             }
             float speed = type == ShotType.Loop ? t.loopSpeed : type == ShotType.Bounce ? t.bounceSpeed : scene == 0 ? t.sevenSpeed : t.jumpSpeed;
-            speed *= 1f - t.speedLossAtWorstTiming * timingMiss;
+            speed *= (1f - t.speedLossAtWorstTiming * timingMiss) * powerMul;
             traj = ShotModel.Build(rel, real, type, speed, t);
             flightT = 0;
             relStart = ball.position;
@@ -517,12 +588,12 @@ namespace Handball
         {
             flightT += dt;
             km.Step(dt);
-            if (role == 0 && !gkReacted && flightT >= t.gkReaction)
+            if (role == 0 && !gkReacted && flightT >= t.gkReaction * reactMul)
             {
                 gkReacted = true;
                 float tg = traj.TimeAtZ(km.z);
                 Vector3 pg = traj.Pos(tg);
-                km.MoveTo(new Vector2(pg.x, pg.y), t.gkSpeed * (km.committed ? t.gkRedirectFactor : 1f));
+                km.MoveTo(new Vector2(pg.x, pg.y), t.gkSpeed * gkSpeedMul * (km.committed ? t.gkRedirectFactor : 1f));
                 KeeperAnim(pg);
             }
 
@@ -548,8 +619,19 @@ namespace Handball
             }
         }
 
+        void SetSlow(bool on)
+        {
+            float target = on && role == 1 ? t.keeperSlowMo : 1f;
+            if (!Mathf.Approximately(Time.timeScale, target))
+            {
+                Time.timeScale = target;
+                Time.fixedDeltaTime = 0.02f * target;
+            }
+        }
+
         void Resolve(Outcome o, Vector3 p)
         {
+            SetSlow(false);
             outcome = o;
             state = State.After;
             stateT = 0;
@@ -642,6 +724,14 @@ namespace Handball
                 }
                 ball.position = p;
             }
+            if (stateT > 2.1f && battleMode)
+            {
+                bool goal = outcome == Outcome.Goal;
+                var cb = battleDone;
+                EnterIdle();
+                cb?.Invoke(goal);
+                return;
+            }
             if (stateT > 2.1f)
             {
                 attempt++;
@@ -684,7 +774,7 @@ namespace Handball
                 aiTarget.x = away * Mathf.Abs(aiTarget.x);
                 wasRead = true;
             }
-            km.MoveTo(new Vector2(pt.x, pt.y), t.gkSpeed * 1.1f);
+            km.MoveTo(new Vector2(pt.x, pt.y), t.gkSpeed * t.keeperUserSpeedFactor * gkSpeedMul);
             KeeperAnim(pt);
             hud.ShowTap(true, sp);
         }
@@ -697,7 +787,7 @@ namespace Handball
             if (y > 1.45f) st = Mathf.Abs(dx) > 0.55f ? (dx > 0 ? Player.DiveR : Player.DiveL) : Player.CatchHigh;
             else if (y > 0.6f) st = Mathf.Abs(dx) > 0.5f ? (dx > 0 ? Player.DiveR : Player.DiveL) : Player.CatchMid;
             else st = Mathf.Abs(dx) > 0.4f ? (dx > 0 ? Player.BlockR : Player.BlockL) : Player.CatchLow;
-            keeper.Play(st, 0.06f, 1.6f);
+            keeper.Play(st, 0.1f, 1.6f);
             keeper.SlideTo(keeper.transform.position.x + Mathf.Clamp(dx * 0.45f, -0.6f, 0.6f), 3f);
         }
 
@@ -729,7 +819,7 @@ namespace Handball
 
         void UpdateCamera(float dt)
         {
-            float k = state == State.Menu ? 1f : 1f - Mathf.Exp(-dt * 3.5f);
+            float k = state == State.Menu ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime * 2.8f);
             cam.transform.position = Vector3.Lerp(cam.transform.position, camPos, k);
             Quaternion want = Quaternion.LookRotation(camLook - cam.transform.position);
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, want, k);

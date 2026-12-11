@@ -115,6 +115,7 @@ namespace Handball
         public float speed;
         public bool moving;
         public bool committed;        // 先に動いた（読み）
+        public float radiusBonus;     // 人が操作するときの上乗せ
         readonly Tuning t;
 
         public KeeperModel(Tuning t) { this.t = t; }
@@ -126,6 +127,7 @@ namespace Handball
             target = S;
             moving = false;
             committed = false;
+            radiusBonus = 0f;
         }
 
         public void MoveTo(Vector2 tgt, float spd)
@@ -148,7 +150,7 @@ namespace Handball
         {
             var bp = new Vector2(p.x, p.y);
             if (p.y > t.gkMaxReach + 0.25f) return Outcome.None;
-            bool hand = Vector2.Distance(S, bp) < t.gkSaveRadius;
+            bool hand = Vector2.Distance(S, bp) < t.gkSaveRadius + radiusBonus;
             bool body = Mathf.Abs(p.x - BodyX) < t.gkBodyHalfWidth && p.y < t.gkBodyHeight && p.y > 0f;
             if (!hand && !body) return Outcome.None;
             return ballSpeed < t.gkCatchSpeed && (body || Vector2.Distance(S, bp) < t.gkSaveRadius * 0.6f)

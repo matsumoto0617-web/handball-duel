@@ -27,6 +27,13 @@ chars.update(chr(c) for c in range(0x20, 0x7F))
 chars.update(chr(c) for c in range(0x3000, 0x30FF + 1))
 chars.update(chr(c) for c in range(0xFF01, 0xFF5E + 1))
 chars.update("…・ー−〜「」『』（）！？％＋：、。")
+# 選手名エディットで実名を入れられるよう、JIS第1・第2水準の漢字（Shift_JISで表せる字）もすべて入れる
+for hi in range(0x81, 0xF0):
+    for lo in range(0x40, 0xFD):
+        try:
+            chars.add(bytes([hi, lo]).decode("cp932"))
+        except UnicodeDecodeError:
+            pass
 text = "".join(sorted(c for c in chars if c.isprintable()))
 
 opts = subset.Options()
